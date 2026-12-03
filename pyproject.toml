@@ -28,3 +28,5 @@ packages = ["src/agent_app"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = [".", "src"]
+# 仅收集 tests/：examples/sandbox_api_self_heal/* 是刻意演示旧断言失败的沙箱自愈示例
+testpaths = ["tests"]

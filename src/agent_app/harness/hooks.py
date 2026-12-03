@@ -61,17 +61,19 @@ class HarnessRunHooks(RunHooks[AgentContext]):
         context: RunContextWrapper[AgentContext],
         agent: Agent[AgentContext],
         tool: Tool,
-        result: str,
+        result: Any,
     ) -> None:
         start = self._tool_start_times.pop(tool.name, time.perf_counter())
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        result_str = result if isinstance(result, str) else str(result)
+        is_error = result_str.startswith("[TOOL_ERROR]")
 
         metric = self.tool_metrics.setdefault(
             tool.name, ToolMetric(tool_name=tool.name)
         )
         metric.calls += 1
         metric.total_duration_ms = round(metric.total_duration_ms + duration_ms, 2)
-        if result.startswith("[TOOL_ERROR]"):
+        if is_error:
             metric.errors += 1
 
         logger.info(
@@ -79,8 +81,8 @@ class HarnessRunHooks(RunHooks[AgentContext]):
             agent=agent.name,
             tool=tool.name,
             duration_ms=duration_ms,
-            is_error=result.startswith("[TOOL_ERROR]"),
-            result_len=len(result),
+            is_error=is_error,
+            result_len=len(result_str),
         )
 
     async def on_handoff(

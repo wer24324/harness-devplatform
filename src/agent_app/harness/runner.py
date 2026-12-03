@@ -4,7 +4,7 @@ import asyncio
 import time
 from typing import Any
 
-from agents import Agent, Runner
+from agents import Agent, RunConfig, Runner
 from agents.exceptions import (
     InputGuardrailTripwireTriggered,
     MaxTurnsExceeded,
@@ -34,7 +34,10 @@ class HarnessRunResult(BaseModel):
 
 
 class HarnessRunner:
-    """Agent Loop 统一调度外骨骼：收口超时、熔断、Trace、指标上报与异常兜底"""
+    """Agent Loop 统一调度外骨骼：收口超时、熔断、Trace、指标上报与异常兜底
+
+    支持普通 `Agent` 与 `SandboxAgent`（通过 `run_config=RunConfig(sandbox=SandboxRunConfig(...))` 启用沙箱执行）。
+    """
 
     @staticmethod
     async def execute(
@@ -45,6 +48,7 @@ class HarnessRunner:
         max_turns: int | None = None,
         timeout_seconds: float | None = None,
         workflow_name: str | None = None,
+        run_config: RunConfig | None = None,
     ) -> HarnessRunResult:
         ctx = context or AgentContext()
         tokens = ctx.bind_contextvars()
@@ -65,6 +69,7 @@ class HarnessRunner:
             entry_agent=agent.name,
             max_turns=effective_max_turns,
             timeout_seconds=effective_timeout,
+            sandbox_enabled=bool(run_config and run_config.sandbox is not None),
         )
 
         try:
@@ -84,6 +89,7 @@ class HarnessRunner:
                         context=ctx,
                         max_turns=effective_max_turns,
                         hooks=hooks,
+                        run_config=run_config,
                     ),
                     timeout=effective_timeout,
                 )
