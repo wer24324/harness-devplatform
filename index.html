@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-harness-scaffold — Production-ready Agent scaffold (OpenAI Agents SDK + Harness + Observability)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* gruvbox-material 黑金 */
+    --bg0:#1d2021; --bg1:#282828; --bg2:#32302f; --bg3:#3c3836;
+    --fg:#d4be98; --fg-dim:#a89984;
+    --gold:#d79921; --gold-soft:#d8a657;
+    --accent:var(--gold); --accent-soft:var(--gold-soft);
+    --red:#ea6962; --green:#a9b665; --cool:#7daea3; --purple:#d3869b; --blue:#83a598;
+    --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    --sans:"Space Grotesk","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg0);color:var(--fg);font-family:var(--sans);line-height:1.7;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  body::before{ /* 网格 + 光晕底 */
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 75% 8%, rgba(215,153,33,.08), transparent 60%),
+      radial-gradient(45% 40% at 12% 85%, rgba(125,174,163,.06), transparent 60%),
+      linear-gradient(rgba(215,153,33,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(215,153,33,.035) 1px, transparent 1px);
+    background-size:auto,auto,44px 44px,44px 44px;
+  }
+  .glow-orb{position:fixed;width:380px;height:380px;border-radius:50%;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle,rgba(215,153,33,.10),transparent 65%);
+    top:-120px;right:-80px;animation:orb 22s ease-in-out infinite alternate;
+  }
+  @keyframes orb{from{transform:translate(0,0) scale(1)}to{transform:translate(-70px,90px) scale(1.15)}}
+  /* 中英切换：默认中文 */
+  [data-lang="en"] [data-zh]{display:none}
+  [data-lang="zh"] [data-en]{display:none}
+
+  /* ===== 顶部导航 ===== */
+  header{position:sticky;top:0;z-index:50;
+    background:linear-gradient(180deg,var(--bg0) 0%,rgba(29,32,33,.92) 100%);
+    backdrop-filter:blur(6px);border-bottom:1px solid var(--bg3);}
+  .nav{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .nav-brand{font-family:var(--mono);font-weight:700;color:var(--accent);font-size:14px;letter-spacing:.5px;white-space:nowrap}
+  .nav-brand b{color:var(--fg)}
+  .nav-right{display:flex;align-items:center;gap:18px}
+  .nav-links{display:flex;gap:16px;list-style:none}
+  .nav-links a{color:var(--fg-dim);text-decoration:none;font-size:13.5px;transition:color .15s}
+  .nav-links a:hover{color:var(--accent)}
+  .lang-switch{display:inline-flex;border:1px solid var(--bg3);border-radius:999px;overflow:hidden}
+  .lang-switch button{background:transparent;border:0;color:var(--fg-dim);padding:5px 13px;font-size:13px;font-family:var(--sans);cursor:pointer;transition:all .15s}
+  .lang-switch button.active{background:var(--accent);color:var(--bg0);font-weight:700}
+  .lang-switch button:not(.active):hover{color:var(--accent)}
+
+  /* ===== Hero ===== */
+  .hero{max-width:1080px;margin:0 auto;padding:84px 24px 52px;text-align:center}
+  .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:26px}
+  .badge{font-family:var(--mono);font-size:12px;padding:3px 12px;border-radius:4px;background:var(--bg2);color:var(--fg-dim);border:1px solid var(--bg3)}
+  .badge.gold{color:var(--accent);border-color:var(--accent);background:rgba(215,153,33,.08)}
+  .hero h1{font-family:var(--mono);font-size:clamp(32px,5.6vw,56px);font-weight:800;color:var(--fg);letter-spacing:-1px;margin-bottom:16px}
+  .hero h1 .hl{color:var(--accent)}
+  .hero .tagline{font-size:clamp(15px,2.3vw,19px);color:var(--fg-dim);max-width:680px;margin:0 auto 24px}
+  .hero-stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+  .stat{background:var(--bg1);border:1px solid var(--bg3);border-radius:8px;padding:12px 22px;min-width:108px}
+  .stat b{display:block;font-family:var(--mono);font-size:24px;color:var(--accent);line-height:1.2}
+  .stat span{font-size:12.5px;color:var(--fg-dim)}
+  .terminal-card{
+    max-width:760px;margin:0 auto 30px;text-align:left;
+    background:var(--bg2);border:1px solid var(--bg3);border-radius:8px;
+    box-shadow:0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .terminal-head{display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--bg1);border-bottom:1px solid var(--bg3)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:var(--red)} .dot.y{background:var(--gold)} .dot.g{background:var(--green)}
+  .terminal-title{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--fg-dim)}
+  .terminal-body{padding:18px 20px;font-family:var(--mono);font-size:13.5px;line-height:1.75;min-height:230px}
+  .t-line{white-space:pre-wrap;word-break:break-word;min-height:1.4em}
+  .t-prompt{color:var(--green);font-weight:700}
+  .t-cmd{color:var(--fg)}
+  .t-out{color:var(--gold-soft)}
+  .t-out-dim{color:var(--fg-dim)}
+  .t-cursor{display:inline-block;width:8px;height:16px;background:var(--accent);vertical-align:-2px;animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+  .hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{font-family:var(--mono);font-size:14px;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:6px;transition:all .15s}
+  .btn.primary{background:var(--accent);color:var(--bg0)}
+  .btn.primary:hover{background:var(--accent-soft);transform:translateY(-1px)}
+  .btn.ghost{border:1px solid var(--bg3);color:var(--fg)}
+  .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ===== 章节通用 ===== */
+  main{max-width:1080px;margin:0 auto;padding:24px}
+  .section{padding:52px 0;border-top:1px solid var(--bg3)}
+  .section h2{font-family:var(--mono);font-size:25px;font-weight:800;color:var(--fg);margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .section h2 .sec-num{color:var(--accent);font-size:19px}
+  .section h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent)}
+  .section .lead{color:var(--fg-dim);margin-bottom:26px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--bg1);border:1px solid var(--bg3);border-radius:8px;padding:20px}
+  .card h3{font-size:15.5px;color:var(--accent);margin-bottom:10px;font-family:var(--mono)}
+  .card p,.card li{font-size:14px;color:var(--fg)}
+  .card ul{list-style:none}
+  .card li{padding:3px 0 3px 20px;position:relative}
+  .card li::before{content:"▸";position:absolute;left:0;color:var(--accent)}
+
+  /* 流水线 */
+  .pipeline{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:8px 0 6px}
+  .p-node{flex:1;min-width:150px;background:var(--bg1);border:1px solid var(--bg3);border-radius:8px;padding:16px 14px;margin:0 6px;text-align:center;transition:all .3s;position:relative}
+  .p-node .step{font-family:var(--mono);font-size:11px;color:var(--fg-dim);letter-spacing:1px}
+  .p-node .title{font-family:var(--mono);font-weight:700;font-size:14px;color:var(--fg);margin:4px 0}
+  .p-node .desc{font-size:12.5px;color:var(--fg-dim)}
+  .p-node.active{border-color:var(--accent);background:rgba(215,153,33,.08);transform:translateY(-2px)}
+  .p-node.active .title{color:var(--accent)}
+  .p-arrow{display:flex;align-items:center;color:var(--accent);font-size:18px;font-weight:700;animation:arrow 1.2s ease-in-out infinite}
+  @keyframes arrow{0%,100%{opacity:.35;transform:translateX(0)}50%{opacity:1;transform:translateX(4px)}}
+  @media(max-width:760px){.p-arrow{transform:rotate(90deg)}.p-arrow:last-child{display:none}}
+
+  /* 反例对比 */
+  .anti{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--bg3);border-radius:8px;overflow:hidden;margin-bottom:14px}
+  .anti .col{padding:18px 20px}
+  .anti .col.bad{background:rgba(234,105,98,.06)}
+  .anti .col.good{background:rgba(169,182,101,.07)}
+  .anti h4{font-family:var(--mono);font-size:13px;margin-bottom:8px}
+  .anti .bad h4{color:var(--red)} .anti .good h4{color:var(--green)}
+  .anti p{font-size:13.5px;color:var(--fg)}
+  .quote{margin:18px 0 4px;padding:14px 18px;border-left:3px solid var(--accent);background:var(--bg1);border-radius:0 8px 8px 0;font-size:14.5px}
+
+  /* 试用命令 */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .chip{font-family:var(--mono);font-size:12.5px;background:var(--bg2);border:1px solid var(--bg3);color:var(--fg-dim);padding:7px 14px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .chip:hover{color:var(--accent);border-color:var(--accent)}
+  .chip.active{background:var(--accent);color:var(--bg0);font-weight:700;border-color:var(--accent)}
+  .try-out{display:none;background:var(--bg2);border:1px solid var(--bg3);border-radius:8px;padding:16px 18px;font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap}
+  .try-out.show{display:block}
+  .try-out .ok{color:var(--green);font-weight:700}
+  .try-out .dim{color:var(--fg-dim)}
+
+  /* 目录树 */
+  .tree{background:var(--bg2);border:1px solid var(--bg3);border-radius:8px;padding:16px 18px;font-family:var(--mono);font-size:13px;line-height:1.85;overflow-x:auto}
+  .tree .folder{color:var(--gold-soft);cursor:pointer;user-select:none}
+  .tree .folder:hover{text-decoration:underline}
+  .tree .file{color:var(--fg)}
+  .tree .pyd{color:var(--cool)}
+  .tree .cfg{color:var(--purple)}
+  .tree .doc{color:var(--fg-dim)}
+  .tree .children{display:none;padding-left:22px;border-left:1px dashed var(--bg3);margin-left:8px}
+  .tree .folder.open > .children{display:block}
+  .tree .tw{color:var(--accent);display:inline-block;width:16px}
+
+  /* 契约表 */
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--bg3)}
+  th{font-family:var(--mono);color:var(--accent);font-size:13px;background:var(--bg1)}
+  td code,.inline{font-family:var(--mono);font-size:12.5px;color:var(--gold-soft);background:var(--bg2);padding:1px 6px;border-radius:4px}
+  /* 窄屏：表格降级为块级卡片，避免横向溢出 */
+  @media (max-width:560px){
+    table,.clock-band{display:block;overflow-x:auto}
+    th,td{padding:8px 10px;font-size:13px}
+  }
+  .kbd{font-family:var(--mono);font-size:12px;color:var(--fg);background:var(--bg2);border:1px solid var(--bg3);border-bottom-width:2px;padding:1px 7px;border-radius:4px;white-space:nowrap}
+
+  /* 时钟条 */
+  .clock-band{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg1);border:1px solid var(--bg3);border-radius:8px;padding:12px 18px;margin:16px 0 20px}
+  .clock{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent)}
+  .guard-status{font-family:var(--mono);font-size:12.5px;color:var(--green)}
+  .guard-status::before{content:"● ";animation:blink 1.8s step-end infinite}
+
+  a{color:var(--gold-soft)}
+  a:hover{color:var(--accent)}
+
+  /* 滚动显现 */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}
+  .reveal.visible{opacity:1;transform:none}
+
+  /* Tweaks 面板 */
+  .tweaks{position:fixed;right:14px;bottom:14px;z-index:60;background:var(--bg1);border:1px solid var(--bg3);border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  .tweaks .row{display:flex;align-items:center;gap:6px;margin:4px 0}
+  .tweaks .lbl{color:var(--fg-dim);margin-right:4px}
+  .swatch{width:16px;height:16px;border-radius:4px;border:1px solid var(--bg3);cursor:pointer;padding:0;transition:transform .12s}
+  .swatch:hover{transform:scale(1.15)}
+  .swatch.gold{background:#d79921}.swatch.green{background:#a9b665}.swatch.purple{background:#d3869b}.swatch.blue{background:#83a598}
+  .motion-toggle{border:1px solid var(--bg3);background:transparent;color:var(--fg);font-size:11.5px;font-family:var(--sans);padding:3px 8px;border-radius:4px;cursor:pointer}
+  .motion-toggle.on{background:var(--accent);color:var(--bg0);border-color:var(--accent)}
+  body.motion-off *, body.motion-off *::before, body.motion-off *::after{animation:none!important;transition:none!important}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
+  }
+
+  footer{border-top:1px solid var(--bg3);margin-top:48px;padding:30px 24px 110px;text-align:center;color:var(--fg-dim);font-size:13px}
+  footer .mono{font-family:var(--mono);color:var(--accent)}
+  footer a{margin:0 6px}
+
+  @media(max-width:680px){
+    .nav-links{display:none}
+    .hero{padding-top:60px}
+    .terminal-body{font-size:12px}
+    .pipeline{flex-direction:column;align-items:stretch}
+    .p-arrow{transform:rotate(90deg);justify-content:center;padding:2px 0}
+  }
+</style>
+</head>
+<body data-lang="zh">
+<div class="glow-orb"></div>
+
+<header>
+  <div class="nav">
+    <div class="nav-brand">agent-<b>harness-scaffold</b></div>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href="#pipeline" data-zh>执行流水线</a><a href="#pipeline" data-en>Pipeline</a></li>
+        <li><a href="#why" data-zh>为什么</a><a href="#why" data-en>Why</a></li>
+        <li><a href="#features" data-zh>能力</a><a href="#features" data-en>Features</a></li>
+        <li><a href="#try" data-zh>试用</a><a href="#try" data-en>Try</a></li>
+        <li><a href="#structure" data-zh>结构</a><a href="#structure" data-en>Structure</a></li>
+        <li><a href="#contract" data-zh>数据契约</a><a href="#contract" data-en>Contract</a></li>
+      </ul>
+      <div class="lang-switch" role="group" aria-label="language">
+        <button data-set-lang="zh" class="active">中文</button>
+        <button data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="badges">
+    <span class="badge">v0.1.0</span>
+    <span class="badge gold">license MIT</span>
+    <span class="badge">python 3.11+</span>
+    <span class="badge">openai-agents-sdk</span>
+    <span class="badge">status stable</span>
+  </div>
+  <h1>agent-<span class="hl">harness-scaffold</span></h1>
+  <p class="tagline" data-zh>基于 OpenAI Agents Python SDK 的生产级 Agent 脚手架：Harness 外骨骼 + Agent Loop + 全链路可观测性。开箱即得受控、可追踪、可度量的 Agent 应用。</p>
+  <p class="tagline" data-en>Production-ready Agent scaffold on the OpenAI Agents Python SDK — Harness exoskeleton + guarded Agent Loop + full observability. A controlled, traceable, metered Agent app out of the box.</p>
+  <div class="hero-stats">
+    <div class="stat"><b>28</b><span data-zh>脚手架文件</span><span data-en>scaffold files</span></div>
+    <div class="stat"><b>5</b><span data-zh>核心模块</span><span data-en>core modules</span></div>
+    <div class="stat"><b>3</b><span data-zh>单元测试</span><span data-en>unit tests</span></div>
+    <div class="stat"><b>5</b><span data-zh>RunStatus 状态</span><span data-en>RunStatus states</span></div>
+  </div>
+  <div class="terminal-card">
+    <div class="terminal-head">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="terminal-title">zsh — agent loop</span>
+    </div>
+    <div class="terminal-body" id="hero-typing"></div>
+  </div>
+  <div class="hero-cta">
+    <a class="btn primary" href="https://github.com/xsoway/agent-harness-scaffold" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="btn ghost" href="./README.md" data-zh>中文 README</a><a class="btn ghost" href="./README.md" data-en>English README</a>
+  </div>
+</section>
+
+<main>
+  <!-- 01 执行流水线 -->
+  <section class="section reveal" id="pipeline">
+    <h2><span class="sec-num">01</span><span data-zh>执行流水线</span><span data-en>The Execution Pipeline</span></h2>
+    <p class="lead" data-zh>一次 `HarnessRunner.execute()` 的必经链路：注册 → 注入上下文 → SDK 原生 Loop → 钩子计数 → 指标落盘。</p>
+    <p class="lead" data-en>Every `HarnessRunner.execute()` call flows through: register → inject context → SDK-native loop → hook counting → metrics export.</p>
+    <div class="pipeline">
+      <div class="p-node" data-idx="0"><div class="step">S1</div><div class="title" data-zh>注册 Agent</div><div class="title" data-en>Register</div><div class="desc" data-zh>AgentRegistry 统一注册与发现</div><div class="desc" data-en>AgentRegistry discovery</div></div>
+      <div class="p-arrow">→</div>
+      <div class="p-node" data-idx="1"><div class="step">S2</div><div class="title" data-zh>注入上下文</div><div class="title" data-en>Context</div><div class="desc" data-zh>trace_id / run_id 经 contextvars 透传</div><div class="desc" data-en>trace_id / run_id via contextvars</div></div>
+      <div class="p-arrow">→</div>
+      <div class="p-node" data-idx="2"><div class="step">S3</div><div class="title" data-zh>SDK 原生 Loop</div><div class="title" data-en>SDK Loop</div><div class="desc" data-zh>Runner 多轮推理，max_turns / timeout 熔断</div><div class="desc" data-en>Runner turns, breaker enforced</div></div>
+      <div class="p-arrow">→</div>
+      <div class="p-node" data-idx="3"><div class="step">S4</div><div class="title" data-zh>钩子计数</div><div class="title" data-en>Hooks</div><div class="desc" data-zh>轮数、工具耗时与错误、handoff 统计</div><div class="desc" data-en>turns, tool timing, errors</div></div>
+      <div class="p-arrow">→</div>
+      <div class="p-node" data-idx="4"><div class="step">S5</div><div class="title" data-zh>指标落盘</div><div class="title" data-en>Metrics</div><div class="desc" data-zh>RunMetrics JSONL，供调度监控消费</div><div class="desc" data-en>RunMetrics JSONL export</div></div>
+    </div>
+  </section>
+
+  <!-- 02 为什么 -->
+  <section class="section reveal" id="why">
+    <h2><span class="sec-num">02</span><span data-zh>为什么需要 Harness？</span><span data-en>Why a Scaffold?</span></h2>
+    <p class="lead" data-zh>笔记本里能跑的 Agent 演示，到生产环境往往直接崩。本脚手架把常见反例替换为可验证的工程手段。</p>
+    <p class="lead" data-en>Agent demos that run in a notebook often break in production. This scaffold replaces common shortcuts with verifiable engineering.</p>
+    <div class="anti">
+      <div class="col bad"><h4>Instinct（反例）</h4><p data-zh>手写 while True 裸循环 / 工具异常炸断对话 / 超大输出撑爆上下文 / print 满天飞 / "跑通一次就行" / 换框架就重写老代码</p><p data-en>Hand-written bare loops / uncaught tool errors kill the loop / giant outputs blow the context / print() everywhere / "it worked once" / rewrite legacy for a new stack</p></div>
+      <div class="col good"><h4>This scaffold（本方案）</h4><p data-zh>SDK 原生 Loop 统一收口 / @safe_tool 异常转感知 / truncate_tool_output 截断 / 一条 trace_id 链路注入日志 / 每次运行必落 RunMetrics / call_legacy_sync 零侵入改造</p><p data-en>SDK loop in one entry / @safe_tool error-to-perception / truncation guard / one trace chain in every log / RunMetrics on every run / zero-intrusion legacy wrap</p></div>
+    </div>
+    <div class="quote" data-zh><b>一句话</b>：Agent 工程的硬骨头——Loop 稳定性、上下文安全、可观测性、老项目接入——都已替你解决，你只交付业务逻辑。</div>
+    <div class="quote" data-en><b>One-liner</b>: the hard problems — loop stability, context safety, observability, legacy adoption — are solved, so you ship business logic, not infrastructure.</div>
+  </section>
+
+  <!-- 03 能力 -->
+  <section class="section reveal" id="features">
+    <h2><span class="sec-num">03</span><span data-zh>能力</span><span data-en>Capabilities</span></h2>
+    <p class="lead" data-zh>全部来自仓库真实实现，无营销话术。</p>
+    <p class="lead" data-en>Every item is backed by real code in this repo.</p>
+    <div class="grid">
+      <div class="card"><h3>◈ 受控 Loop</h3><p data-zh>唯一受权入口 `HarnessRunner.execute()`：max_turns / timeout 熔断，MaxTurnsExceeded、护栏、超时、异常全部映射为 RunStatus。</p><p data-en>One sanctioned entry: `HarnessRunner.execute()` with max_turns / timeout breakers; every failure mapped to a RunStatus.</p></div>
+      <div class="card"><h3>◎ 异常转感知</h3><p data-zh>`@safe_tool` 捕获工具异常并返回 LLM 可感知的 `[TOOL_ERROR]`，下一轮自愈；`truncate_tool_output` 保护上下文窗口。</p><p data-en>`@safe_tool` turns tool failures into LLM-perceivable `[TOOL_ERROR]` text; `truncate_tool_output` protects the context window.</p></div>
+      <div class="card"><h3>▣ 全链路可观测</h3><p data-zh>contextvars 透传 trace_id / run_id / step_index，structlog JSON 日志每行自动携带；禁止 print()。</p><p data-en>trace_id / run_id / step_index propagate via contextvars; every structlog JSON line carries them; no print().</p></div>
+      <div class="card"><h3>◷ 指标契约</h3><p data-zh>每次执行落一条 RunMetrics（状态、轮数、Token、耗时、工具健康度）到 JSONL，可直接对接调度监控平台。</p><p data-en>Every run exports one RunMetrics line (status, turns, tokens, duration, tool health) to JSONL.</p></div>
+      <div class="card"><h3>⌘ 一键脚手架</h3><p data-zh>`python3 init_agent_scaffold.py [目标目录]` 重新生成完整 28 文件脚手架，新项目零搭建成本。</p><p data-en>`python3 init_agent_scaffold.py [target]` regenerates the full 28-file scaffold anywhere.</p></div>
+      <div class="card"><h3>ψ 老项目改造</h3><p data-zh>绞杀者模式：call_legacy_sync + @safe_tool 零侵入包装存量同步代码，灰度切流，不推倒重写。随包 Skill 提供三模式引导。</p><p data-en>Strangler-fig adoption: wrap legacy sync code with call_legacy_sync + @safe_tool, gray-release traffic. Bundled skill guides all three modes.</p></div>
+    </div>
+  </section>
+
+  <!-- 04 试用命令 -->
+  <section class="section reveal" id="try">
+    <h2><span class="sec-num">04</span><span data-zh>试用命令</span><span data-en>Try a Command</span></h2>
+    <p class="lead" data-zh>点选命令查看真实用法与预期输出。</p>
+    <p class="lead" data-en>Select a command to see what it does.</p>
+    <div class="chips" id="try-chips">
+      <button class="chip" data-cmd="sync">uv sync</button>
+      <button class="chip" data-cmd="test">uv run --locked pytest -q</button>
+      <button class="chip" data-cmd="scaffold">python3 init_agent_scaffold.py ./my-agent</button>
+      <button class="chip" data-cmd="demo">PYTHONPATH=.:src python -m agent_app.main</button>
+    </div>
+    <div class="try-out" id="try-out"></div>
+  </section>
+
+  <!-- 05 目录结构 -->
+  <section class="section reveal" id="structure">
+    <h2><span class="sec-num">05</span><span data-zh>结构总览</span><span data-en>Structure at a Glance</span></h2>
+    <p class="lead" data-zh>点击文件夹展开 / 收起。完整树与逐文件职责见 README。</p>
+    <p class="lead" data-en>Click a ▼ folder to expand. Full tree and per-file responsibilities live in the README.</p>
+    <div class="tree" id="tree"></div>
+  </section>
+
+  <!-- 06 数据契约 -->
+  <section class="section reveal" id="contract">
+    <h2><span class="sec-num">06</span><span data-zh>观测性数据契约</span><span data-en>Observability Contract</span></h2>
+    <div class="clock-band">
+      <span class="clock" id="clock">--:--:--</span>
+      <span class="guard-status" data-zh>LOOP GUARD ACTIVE · max_turns=10 · timeout=60s</span>
+      <span class="guard-status" data-en>LOOP GUARD ACTIVE · max_turns=10 · timeout=60s</span>
+    </div>
+    <table>
+      <tr><th data-zh>字段</th><th data-en>Field</th><th data-zh>格式示例</th><th data-en>Example</th><th data-zh>生命周期</th><th data-en>Scope</th><th data-zh>用途</th><th data-en>Purpose</th></tr>
+      <tr><td><span class="inline">trace_id</span></td><td colspan="1"></td><td colspan="1">trace_9f8e7d… (32 hex)</td><td colspan="1"></td><td colspan="1" data-zh>单次用户请求全链路</td><td colspan="1" data-en>one user request</td><td colspan="1" data-zh>串联网关、多 Agent、LLM 与工具调用</td><td colspan="1" data-en>chain gateway, agents, LLM, tools</td></tr>
+      <tr><td><span class="inline">run_id</span></td><td colspan="1"></td><td colspan="1">run_a1b2c3… (16 hex)</td><td colspan="1"></td><td colspan="1" data-zh>单次 HarnessRunner.execute</td><td colspan="1" data-en>one execute()</td><td colspan="1" data-zh>区分同请求下的子 Loop / 重试</td><td colspan="1" data-en>distinguish sub-loops / retries</td></tr>
+      <tr><td><span class="inline">span_id</span></td><td colspan="1"></td><td colspan="1">SDK 自动生成</td><td colspan="1"></td><td colspan="1" data-zh>单次 LLM / Tool / Handoff</td><td colspan="1" data-en>one step</td><td colspan="1" data-zh>定位单步耗时与报错节点</td><td colspan="1" data-en>per-step timing / error</td></tr>
+      <tr><td><span class="inline">step_index</span></td><td colspan="1"></td><td colspan="1">1,2,3…</td><td colspan="1"></td><td colspan="1" data-zh>每轮 LLM 调用自增</td><td colspan="1" data-en>per LLM turn</td><td colspan="1" data-zh>监控死循环与低效多轮推理</td><td colspan="1" data-en>monitor loops / inefficiency</td></tr>
+    </table>
+    <p style="margin-top:12px;font-size:13.5px;color:var(--fg-dim)" data-zh>每次执行结束后落盘一条 <span class="inline">RunMetrics</span>（成功 / 超时 / 超步数 / 护栏 / 异常均覆盖），含身份、结果、效率成本与工具健康度四维度；Trace 与 Span 由 MonitorTracingProcessor 导出。调度监控平台可直接消费这两份 JSONL。</p>
+    <p style="margin-top:12px;font-size:13.5px;color:var(--fg-dim)" data-en>One <span class="inline">RunMetrics</span> line lands after every run (completed / timeout / max-turns / guardrail / error), spanning identity, result, cost, and tool health; traces/spans export via MonitorTracingProcessor. Both JSONL feeds are platform-consumable.</p>
+  </section>
+</main>
+
+<footer>
+  <span data-zh>基于</span><span data-en>Built with</span> <span class="mono">Gruvbox-Material</span> ·
+  <span data-zh>维护者</span><span data-en>Maintainer</span>: <a href="https://github.com/xsoway" target="_blank" rel="noopener">@xsoway</a> ·
+  <a href="./README.md" data-zh>中文 README</a><a href="./README.md" data-en>ZH README</a> ·
+  <a href="./README.zh-CN.md" data-zh>English README</a><a href="./README.zh-CN.md" data-en>EN README</a> ·
+  <a href="https://github.com/xsoway/agent-harness-scaffold/discussions" data-zh>讨论区</a><a href="https://github.com/xsoway/agent-harness-scaffold/discussions" data-en>Discussions</a>
+</footer>
+
+<div class="tweaks">
+  <div class="row"><span class="lbl" data-zh>强调色</span><span class="lbl" data-en>Accent</span>
+    <button class="swatch gold" data-accent="#d79921" data-soft="#d8a657" aria-label="gold"></button>
+    <button class="swatch green" data-accent="#a9b665" data-soft="#b8bb26" aria-label="green"></button>
+    <button class="swatch purple" data-accent="#d3869b" data-soft="#dda2bd" aria-label="purple"></button>
+    <button class="swatch blue" data-accent="#83a598" data-soft="#93b8ce" aria-label="blue"></button>
+  </div>
+  <div class="row">
+    <button class="motion-toggle on" id="motion-toggle" data-zh>动效 开</button>
+    <button class="motion-toggle on" id="motion-toggle-en" data-en>Motion On</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var root = document.body;
+
+  /* ---------- 语言切换 ---------- */
+  function setLang(lang){
+    root.setAttribute("data-lang", lang);
+    var btns = document.querySelectorAll("[data-set-lang]");
+    for (var i=0;i<btns.length;i++) btns[i].classList.toggle("active", btns[i].getAttribute("data-set-lang")===lang);
+    try{ localStorage.setItem("omp-lang", lang); }catch(e){}
+  }
+  var langBtns = document.querySelectorAll("[data-set-lang]");
+  for (var i=0;i<langBtns.length;i++) langBtns[i].addEventListener("click", function(){ setLang(this.getAttribute("data-set-lang")); });
+  try{ var saved = localStorage.getItem("omp-lang"); if(saved) setLang(saved); }catch(e){}
+
+  /* ---------- Hero 打字终端 ---------- */
+  var LINES = {
+    zh: [
+      {t:"cmd", v:"$ git clone https://github.com/xsoway/agent-harness-scaffold"},
+      {t:"out", v:"✓ 28 files cloned"},
+      {t:"cmd", v:"$ cd agent-harness-scaffold && uv sync"},
+      {t:"out", v:"✓ deps installed (openai-agents, pydantic-settings, structlog)"},
+      {t:"cmd", v:"$ cp .env.example .env   # 填入 OPENAI_API_KEY"},
+      {t:"cmd", v:"$ PYTHONPATH=.:src python -m agent_app.main"},
+      {t:"out", v:"INFO harness_run_start  entry_agent=OrderSupportAgent max_turns=10"},
+      {t:"out", v:"INFO loop_turn_start    turn=1 trace_id=trace_9f8e7d…"},
+      {t:"out", v:"✓ RunMetrics → logs/agent_metrics.jsonl (status=completed)"}
+    ],
+    en: [
+      {t:"cmd", v:"$ git clone https://github.com/xsoway/agent-harness-scaffold"},
+      {t:"out", v:"✓ 28 files cloned"},
+      {t:"cmd", v:"$ cd agent-harness-scaffold && uv sync"},
+      {t:"out", v:"✓ deps installed (openai-agents, pydantic-settings, structlog)"},
+      {t:"cmd", v:"$ cp .env.example .env   # set OPENAI_API_KEY"},
+      {t:"cmd", v:"$ PYTHONPATH=.:src python -m agent_app.main"},
+      {t:"out", v:"INFO harness_run_start  entry_agent=OrderSupportAgent max_turns=10"},
+      {t:"out", v:"INFO loop_turn_start    turn=1 trace_id=trace_9f8e7d…"},
+      {t:"out", v:"✓ RunMetrics → logs/agent_metrics.jsonl (status=completed)"}
+    ]
+  };
+  var typingEl = document.getElementById("hero-typing");
+  var typingTimer = null, typingSession = 0;
+  function renderTyping(lang){
+    if (typingTimer) clearInterval(typingTimer);
+    var session = ++typingSession;
+    var lines = LINES[lang];
+    var i = 0;
+    typingEl.innerHTML = "";
+    var drawLine = function(){
+      if (session !== typingSession) return; // 已被更新的语言切换取代
+      if (i >= lines.length){
+        var cur = document.createElement("span");
+        cur.className = "t-cursor";
+        typingEl.appendChild(cur);
+        return;
+      }
+      var line = lines[i];
+      var sp = document.createElement("div");
+      sp.className = "t-line";
+      var text = line.v;
+      if (line.t === "cmd"){
+        sp.innerHTML = '<span class="t-prompt">$</span> <span class="t-cmd">' + text.slice(2) + '</span><span class="t-cursor"></span>';
+        typingEl.appendChild(sp);
+        i++;
+        typingTimer = setTimeout(drawLine, 420);
+      } else {
+        var cls = line.t === "out" ? "t-out" : "t-out-dim";
+        sp.className = "t-line " + cls;
+        sp.textContent = text;
+        typingEl.appendChild(sp);
+        i++;
+        typingTimer = setTimeout(drawLine, 240);
+      }
+    };
+    drawLine();
+  }
+  function lastLang(){
+    var l = null;
+    try{ l = localStorage.getItem("omp-lang"); }catch(e){}
+    return l === "en" ? "en" : "zh";
+  }
+  setLang(lastLang());
+  renderTyping(root.getAttribute("data-lang"));
+  // 切语言后按对应语言重播
+  window.addEventListener("langchange", function(){ renderTyping(root.getAttribute("data-lang")); });
+
+  /* ---------- 流水线循环高亮 ---------- */
+  var nodes = document.querySelectorAll("#pipeline .p-node");
+  var pIdx = 0, pTimer = setInterval(function(){
+    for (var i=0;i<nodes.length;i++) nodes[i].classList.remove("active");
+    nodes[pIdx].classList.add("active");
+    pIdx = (pIdx + 1) % nodes.length;
+  }, 1100);
+
+  /* ---------- 试用命令 ---------- */
+  var CMDS = {
+    sync:  {cmd:"$ uv sync", out:"✓ 已解析并安装 lockfile 中的依赖\n   openai-agents · pydantic · pydantic-settings · structlog\n   完成。", ok:true},
+    test:  {cmd:"$ uv run --locked pytest -q", out:"3 passed in 0.12s", ok:true},
+    scaffold:{cmd:"$ python3 init_agent_scaffold.py ./my-agent", out:"✅ 已在 …/my-agent 生成完整脚手架，共 28 个文件。", ok:true},
+    demo:  {cmd:"$ PYTHONPATH=.:src python -m agent_app.main", out:"INFO harness_run_start   entry_agent=OrderSupportAgent max_turns=10\nINFO loop_turn_start     turn=1  trace_id=trace_…\n✓ 写盘 logs/agent_traces.jsonl · logs/agent_metrics.jsonl（需先配置 OPENAI_API_KEY）", ok:true}
+  };
+  var tryOut = document.getElementById("try-out");
+  var chips = document.querySelectorAll("#try-chips .chip");
+  for (var c=0;c<chips.length;c++) (function(chip){
+    chip.addEventListener("click", function(){
+      for (var k=0;k<chips.length;k++) chips[k].classList.remove("active");
+      chip.classList.add("active");
+      var data = CMDS[chip.getAttribute("data-cmd")];
+      tryOut.innerHTML = '<span class="ok">$</span> ' + (data.cmd.slice(2)) + "\n" + data.out;
+      tryOut.classList.add("show");
+    });
+  })(chips[c]);
+
+  /* ---------- 目录树 ---------- */
+  var TREE = [
+    {n:"agent-harness-scaffold/", d:true, open:true, ch:[
+      {n:"AGENT.md", d:false, t:"doc"},
+      {n:"pyproject.toml", d:false, t:"cfg"},
+      {n:"LICENSE", d:false, t:"doc"},
+      {n:".gitignore", d:false, t:"cfg"},
+      {n:".env.example", d:false, t:"cfg"},
+      {n:"init_agent_scaffold.py", d:false, t:"pyd"},
+      {n:"docs/", d:true, ch:[{n:"AGENT_SPEC.md", d:false, t:"doc"}]},
+      {n:".agent/skills/agent-harness-architect/", d:true, ch:[{n:"SKILL.md", d:false, t:"doc"}]},
+      {n:"legacy_code_example.py", d:false, t:"pyd"},
+      {n:"src/agent_app/", d:true, open:true, ch:[
+        {n:"main.py", d:false, t:"pyd"},
+        {n:"core/", d:true, ch:[{n:"config.py", d:false, t:"pyd"},{n:"context.py", d:false, t:"pyd"}]},
+        {n:"harness/", d:true, ch:[{n:"runner.py", d:false, t:"pyd"},{n:"hooks.py", d:false, t:"pyd"},{n:"guardrails.py", d:false, t:"pyd"}]},
+        {n:"tools/", d:true, ch:[{n:"base.py", d:false, t:"pyd"},{n:"demo_tools.py", d:false, t:"pyd"}]},
+        {n:"agents/", d:true, ch:[{n:"registry.py", d:false, t:"pyd"},{n:"demo_agent.py", d:false, t:"pyd"}]},
+        {n:"observability/", d:true, ch:[{n:"logger.py", d:false, t:"pyd"},{n:"tracing.py", d:false, t:"pyd"},{n:"metrics.py", d:false, t:"pyd"}]}
+      ]},
+      {n:"tests/unit/", d:true, ch:[{n:"test_tools_and_context.py", d:false, t:"pyd"}]},
+      {n:"logs/", d:true, t:"cfg", note:"运行生成物，不入库"}
+    ]}
+  ];
+  function clsOf(t){ return t==="pyd"?"pyd":(t==="cfg"?"cfg":"doc"); }
+  var treeEl = document.getElementById("tree");
+  function renderNode(node){
+    var line = document.createElement("div");
+    if (node.d){
+      line.innerHTML = '<span class="tw">' + (node.open ? "▾" : "▸") + '</span><span class="folder">' +
+        escapeHtml(node.n) + '</span>' + (node.note ? ' <span class="dim" style="color:var(--fg-dim)">(' + node.note + ')</span>' : '');
+      line.className = "folder-row" + (node.open ? " open" : "");
+      treeEl.appendChild(line);
+      var kids = document.createElement("div");
+      kids.className = "children";
+      kids.style.display = node.open ? "block" : "none";
+      kids.style.paddingLeft = "22px"; kids.style.marginLeft = "8px";
+      kids.style.borderLeft = "1px dashed #3c3836";
+      treeEl.appendChild(kids);
+      line.addEventListener("click", function(){
+        var open = kids.style.display !== "block";
+        kids.style.display = open ? "block" : "none";
+        line.classList.toggle("open", open);
+        var tw = line.querySelector(".tw");
+        if (tw) tw.textContent = open ? "▾" : "▸";
+      });
+      if (node.ch && node.ch.length){
+        for (var i=0;i<node.ch.length;i++) renderNode(node.ch[i]);
+      }
+    } else {
+      line.innerHTML = '<span class="tw"></span><span class="file ' + clsOf(node.t) + '">' + escapeHtml(node.n) + '</span>';
+      treeEl.appendChild(line);
+    }
+  }
+  function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  var ROOT = TREE[0];
+  renderNode(ROOT);
+  document.querySelectorAll(".children").forEach(function(el){ el.setAttribute("data-children","1"); });
+
+  /* ---------- 实时时钟 ---------- */
+  function tick(){
+    var d = new Date();
+    var p = function(x){ return (x<10?"0":"")+x; };
+    document.getElementById("clock").textContent = p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- 滚动显现 ---------- */
+  var reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      for (var i=0;i<entries.length;i++){
+        if (entries[i].isIntersecting){ entries[i].target.classList.add("visible"); io.unobserve(entries[i].target); }
+      }
+    }, {threshold:0.08});
+    for (var r=0;r<reveals.length;r++) io.observe(reveals[r]);
+  } else {
+    for (var r2=0;r2<reveals.length;r2++) reveals[r2].classList.add("visible");
+  }
+
+  /* ---------- Tweaks ---------- */
+  var swatches = document.querySelectorAll(".swatch");
+  for (var s=0;s<swatches.length;s++) (function(sw){
+    sw.addEventListener("click", function(){
+      var a = sw.getAttribute("data-accent"), soft = sw.getAttribute("data-soft");
+      document.documentElement.style.setProperty("--accent", a);
+      document.documentElement.style.setProperty("--accent-soft", soft);
+    });
+  })(swatches[s]);
+  var motionBtns = document.querySelectorAll(".motion-toggle");
+  function setMotion(on){
+    root.classList.toggle("motion-off", !on);
+    for (var i=0;i<motionBtns.length;i++) motionBtns[i].classList.toggle("on", on);
+  }
+  for (var m=0;m<motionBtns.length;m++) motionBtns[m].addEventListener("click", function(){
+    setMotion(root.classList.contains("motion-off"));
+  });
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) setMotion(false);
+
+  /* 语言切换通知重播终端 */
+  function notifyLang(btn){
+    btn.addEventListener("click", function(){
+      window.dispatchEvent(new Event("langchange"));
+    });
+  }
+  for (var i2=0;i2<langBtns.length;i2++) notifyLang(langBtns[i2]);
+})();
+</script>
+</body>
+</html>
