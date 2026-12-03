@@ -340,11 +340,36 @@
       <span class="guard-status" data-en>LOOP GUARD ACTIVE · max_turns=10 · timeout=60s</span>
     </div>
     <table>
-      <tr><th data-zh>字段</th><th data-en>Field</th><th data-zh>格式示例</th><th data-en>Example</th><th data-zh>生命周期</th><th data-en>Scope</th><th data-zh>用途</th><th data-en>Purpose</th></tr>
-      <tr><td><span class="inline">trace_id</span></td><td colspan="1"></td><td colspan="1">trace_9f8e7d… (32 hex)</td><td colspan="1"></td><td colspan="1" data-zh>单次用户请求全链路</td><td colspan="1" data-en>one user request</td><td colspan="1" data-zh>串联网关、多 Agent、LLM 与工具调用</td><td colspan="1" data-en>chain gateway, agents, LLM, tools</td></tr>
-      <tr><td><span class="inline">run_id</span></td><td colspan="1"></td><td colspan="1">run_a1b2c3… (16 hex)</td><td colspan="1"></td><td colspan="1" data-zh>单次 HarnessRunner.execute</td><td colspan="1" data-en>one execute()</td><td colspan="1" data-zh>区分同请求下的子 Loop / 重试</td><td colspan="1" data-en>distinguish sub-loops / retries</td></tr>
-      <tr><td><span class="inline">span_id</span></td><td colspan="1"></td><td colspan="1">SDK 自动生成</td><td colspan="1"></td><td colspan="1" data-zh>单次 LLM / Tool / Handoff</td><td colspan="1" data-en>one step</td><td colspan="1" data-zh>定位单步耗时与报错节点</td><td colspan="1" data-en>per-step timing / error</td></tr>
-      <tr><td><span class="inline">step_index</span></td><td colspan="1"></td><td colspan="1">1,2,3…</td><td colspan="1"></td><td colspan="1" data-zh>每轮 LLM 调用自增</td><td colspan="1" data-en>per LLM turn</td><td colspan="1" data-zh>监控死循环与低效多轮推理</td><td colspan="1" data-en>monitor loops / inefficiency</td></tr>
+      <tr>
+        <th><span data-zh>字段</span><span data-en>Field</span></th>
+        <th><span data-zh>格式示例</span><span data-en>Example</span></th>
+        <th><span data-zh>生命周期</span><span data-en>Scope</span></th>
+        <th><span data-zh>用途</span><span data-en>Purpose</span></th>
+      </tr>
+      <tr>
+        <td><code>trace_id</code></td>
+        <td>trace_9f8e7d… (32 hex)</td>
+        <td><span data-zh>单次用户请求全链路</span><span data-en>one user request</span></td>
+        <td><span data-zh>串联网关、多 Agent、LLM 与工具调用</span><span data-en>chain gateway, agents, LLM, tools</span></td>
+      </tr>
+      <tr>
+        <td><code>run_id</code></td>
+        <td>run_a1b2c3… (16 hex)</td>
+        <td><span data-zh>单次 HarnessRunner.execute</span><span data-en>one execute()</span></td>
+        <td><span data-zh>区分同请求下的子 Loop / 重试</span><span data-en>distinguish sub-loops / retries</span></td>
+      </tr>
+      <tr>
+        <td><code>span_id</code></td>
+        <td>SDK 自动生成</td>
+        <td><span data-zh>单次 LLM / Tool / Handoff</span><span data-en>one step</span></td>
+        <td><span data-zh>定位单步耗时与报错节点</span><span data-en>per-step timing / error</span></td>
+      </tr>
+      <tr>
+        <td><code>step_index</code></td>
+        <td>1,2,3…</td>
+        <td><span data-zh>每轮 LLM 调用自增</span><span data-en>per LLM turn</span></td>
+        <td><span data-zh>监控死循环与低效多轮推理</span><span data-en>monitor loops / inefficiency</span></td>
+      </tr>
     </table>
     <p style="margin-top:12px;font-size:13.5px;color:var(--fg-dim)" data-zh>每次执行结束后落盘一条 <span class="inline">RunMetrics</span>（成功 / 超时 / 超步数 / 护栏 / 异常均覆盖），含身份、结果、效率成本与工具健康度四维度；Trace 与 Span 由 MonitorTracingProcessor 导出。调度监控平台可直接消费这两份 JSONL。</p>
     <p style="margin-top:12px;font-size:13.5px;color:var(--fg-dim)" data-en>One <span class="inline">RunMetrics</span> line lands after every run (completed / timeout / max-turns / guardrail / error), spanning identity, result, cost, and tool health; traces/spans export via MonitorTracingProcessor. Both JSONL feeds are platform-consumable.</p>
